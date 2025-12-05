@@ -35,7 +35,7 @@ async function initDatabase() {
         needs_password_change BOOLEAN DEFAULT false
       )
     `);
-    
+
     await client.query(`
       CREATE TABLE IF NOT EXISTS sessions (
         token TEXT PRIMARY KEY,
@@ -45,7 +45,7 @@ async function initDatabase() {
         created_at BIGINT NOT NULL
       )
     `);
-    
+
     await client.query(`
       CREATE TABLE IF NOT EXISTS chat_messages (
         id TEXT PRIMARY KEY,
@@ -78,7 +78,7 @@ async function initDatabase() {
       );
       console.log('👑 Owner account created in database');
     }
-    
+
     console.log('💾 Database initialized successfully');
   } finally {
     client.release();
@@ -96,8 +96,8 @@ if (fs.existsSync(KEY_FILE)) {
   console.log('🔑 Generated new encryption key');
 }
 
-const client = new Client({ 
-  intents: [GatewayIntentBits.Guilds] 
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds]
 });
 
 const webApp = express();
@@ -181,7 +181,7 @@ async function updateUser(userId, updates) {
   const setClauses = [];
   const values = [];
   let i = 1;
-  
+
   if (updates.passwordHash !== undefined) {
     setClauses.push(`password_hash = $${i++}`);
     values.push(updates.passwordHash);
@@ -194,7 +194,7 @@ async function updateUser(userId, updates) {
     setClauses.push(`needs_password_change = $${i++}`);
     values.push(updates.needsPasswordChange);
   }
-  
+
   values.push(userId);
   await pool.query(`UPDATE users SET ${setClauses.join(', ')} WHERE user_id = $${i}`, values);
 }
@@ -258,63 +258,63 @@ const commands = [
     .setName('log')
     .setDescription('Send log to Studio output')
     .addStringOption(opt => opt.setName('message').setDescription('Log message').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('outputscript')
     .setDescription('Create ModuleScript in Studio')
     .addStringOption(opt => opt.setName('name').setDescription('Script name').setRequired(true))
     .addStringOption(opt => opt.setName('code').setDescription('Script code').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('viewscript')
     .setDescription('View script source code')
     .addStringOption(opt => opt.setName('path').setDescription('Script path').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('viewdatamodel')
     .setDescription('View game hierarchy'),
-  
+
   new SlashCommandBuilder()
     .setName('execute')
     .setDescription('Execute Luau code')
     .addStringOption(opt => opt.setName('code').setDescription('Luau code').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('getchildren')
     .setDescription('Get children of instance')
     .addStringOption(opt => opt.setName('path').setDescription('Instance path').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('modifyscript')
     .setDescription('Modify a line in script')
     .addStringOption(opt => opt.setName('path').setDescription('Script path').setRequired(true))
     .addIntegerOption(opt => opt.setName('line').setDescription('Line number').setRequired(true))
     .addStringOption(opt => opt.setName('newcode').setDescription('New code').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('addline')
     .setDescription('Add a line to script')
     .addStringOption(opt => opt.setName('path').setDescription('Script path').setRequired(true))
     .addIntegerOption(opt => opt.setName('line').setDescription('Line number').setRequired(true))
     .addStringOption(opt => opt.setName('code').setDescription('Code to add').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('deleteline')
     .setDescription('Delete a line from script')
     .addStringOption(opt => opt.setName('path').setDescription('Script path').setRequired(true))
     .addIntegerOption(opt => opt.setName('line').setDescription('Line number').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('adduser')
     .setDescription('Add user to bot access')
     .addUserOption(opt => opt.setName('user').setDescription('User to add').setRequired(true))
     .addStringOption(opt => opt.setName('password').setDescription('Temporary password').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('removeuser')
     .setDescription('Remove user from bot')
     .addUserOption(opt => opt.setName('user').setDescription('User to remove').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('listusers')
     .setDescription('List all bot users')
@@ -326,7 +326,7 @@ const rest = new REST({ version: '10' }).setToken(DISCORD_TOKEN);
   try {
     // Initialize database first
     await initDatabase();
-    
+
     console.log('🔄 Registering slash commands...');
     await rest.put(Routes.applicationCommands(CLIENT_ID), { body: commands });
     console.log('✅ Global commands registered! (May take up to 1 hour to appear)');
@@ -354,18 +354,18 @@ client.on('interactionCreate', async interaction => {
     }
     const targetUser = interaction.options.getUser('user');
     const tempPassword = interaction.options.getString('password');
-    
+
     const existing = await getUser(targetUser.id);
     if (existing) {
       return interaction.reply({ content: `${targetUser.tag} already has access!`, ephemeral: true });
     }
-    
+
     await createUser(targetUser.id, targetUser.username, hash(tempPassword), 'user');
     getUserBridge(targetUser.id);
-    
-    return interaction.reply({ 
-      content: `✅ Added ${targetUser.tag}!\n\n**They should:**\n1. Go to the web dashboard\n2. Click "User Login"\n3. Username: ${targetUser.username}\n4. Password: ${tempPassword}\n\n⚠️ Tell them to change password after first login!`, 
-      ephemeral: true 
+
+    return interaction.reply({
+      content: `✅ Added ${targetUser.tag}!\n\n**They should:**\n1. Go to the web dashboard\n2. Click "User Login"\n3. Username: ${targetUser.username}\n4. Password: ${tempPassword}\n\n⚠️ Tell them to change password after first login!`,
+      ephemeral: true
     });
   }
 
@@ -400,9 +400,9 @@ client.on('interactionCreate', async interaction => {
   // Check authorization for Studio commands
   const user = await getUser(userId);
   if (!user) {
-    return interaction.reply({ 
-      content: '❌ You do not have permission! Ask the owner to add you with `/adduser`.', 
-      ephemeral: true 
+    return interaction.reply({
+      content: '❌ You do not have permission! Ask the owner to add you with `/adduser`.',
+      ephemeral: true
     });
   }
 
@@ -417,19 +417,19 @@ client.on('interactionCreate', async interaction => {
     interaction.options.data.forEach(opt => {
       payload.options[opt.name] = opt.value;
     });
-    
+
     const bridge = getUserBridge(userId);
     const commandId = ++bridge.commandIdCounter;
-    
+
     bridge.pendingCommand = {
       id: commandId,
       command: payload.command,
       options: payload.options,
       timestamp: Date.now()
     };
-    
+
     console.log(`[USER ${userId}] Command ${commandId}: ${cmdName}`);
-    
+
     const timeout = setTimeout(() => {
       if (!bridge.commandResults.has(commandId)) {
         bridge.commandResults.set(commandId, {
@@ -438,18 +438,18 @@ client.on('interactionCreate', async interaction => {
         });
       }
     }, 10000);
-    
+
     const checkResult = setInterval(async () => {
       if (bridge.commandResults.has(commandId)) {
         clearInterval(checkResult);
         clearTimeout(timeout);
-        
+
         const result = bridge.commandResults.get(commandId);
         bridge.commandResults.delete(commandId);
-        
+
         // Save to command history
         await saveCommandHistory(userId, cmdName, payload.options, result.success, result.result || result.error);
-        
+
         if (result.success) {
           interaction.editReply({
             embeds: [{
@@ -469,7 +469,7 @@ client.on('interactionCreate', async interaction => {
         }
       }
     }, 100);
-    
+
   } catch (error) {
     await interaction.editReply({
       embeds: [{
@@ -485,9 +485,9 @@ client.on('interactionCreate', async interaction => {
 webApp.post('/bridge/:userId/poll', (req, res) => {
   const userId = req.params.userId;
   const bridge = getUserBridge(userId);
-  
+
   bridge.lastPoll = Date.now();
-  
+
   if (bridge.pendingCommand) {
     const cmd = bridge.pendingCommand;
     bridge.pendingCommand = null;
@@ -502,9 +502,9 @@ webApp.post('/bridge/:userId/result', (req, res) => {
   const userId = req.params.userId;
   const { id, success, result, error } = req.body;
   const bridge = getUserBridge(userId);
-  
+
   console.log(`[BRIDGE ${userId}] Result ${id}: ${success ? 'Success' : 'Failed'}`);
-  
+
   bridge.commandResults.set(id, { success, result: result || error, error });
   res.json({ received: true });
 });
@@ -513,7 +513,7 @@ webApp.get('/bridge/:userId/health', (req, res) => {
   const userId = req.params.userId;
   const bridge = getUserBridge(userId);
   const isConnected = bridge.lastPoll && (Date.now() - bridge.lastPoll < 5000);
-  
+
   res.json({
     status: 'running',
     studioConnected: isConnected,
@@ -525,7 +525,7 @@ webApp.get('/bridge/:userId/health', (req, res) => {
 
 webApp.get('/api/get-bridge', async (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = await getSession(decryptedToken);
@@ -536,9 +536,9 @@ webApp.get('/api/get-bridge', async (req, res) => {
 
     const bridge = getUserBridge(session.user_id);
     const bridgeUrl = `${req.protocol}://${req.get('host')}/bridge/${session.user_id}`;
-    
-    res.json({ 
-      success: true, 
+
+    res.json({
+      success: true,
       url: bridgeUrl,
       pluginUrl: bridgeUrl
     });
@@ -549,7 +549,7 @@ webApp.get('/api/get-bridge', async (req, res) => {
 
 webApp.post('/api/login', async (req, res) => {
   const { username, password } = req.body;
-  
+
   if (!username || !password) {
     return res.json({ success: false, error: 'Username and password required' });
   }
@@ -563,7 +563,7 @@ webApp.post('/api/login', async (req, res) => {
 
   const sessionToken = crypto.randomBytes(32).toString('hex');
   const encryptedToken = encrypt(sessionToken);
-  
+
   await createSession(sessionToken, user.user_id, user.username, user.role);
 
   onlineSessions.set(sessionToken, {
@@ -578,7 +578,7 @@ webApp.post('/api/login', async (req, res) => {
 
 webApp.post('/api/change-password', async (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = await getSession(decryptedToken);
@@ -612,7 +612,7 @@ webApp.post('/api/change-password', async (req, res) => {
 
 webApp.post('/api/upload-profile', async (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = await getSession(decryptedToken);
@@ -638,7 +638,7 @@ webApp.post('/api/upload-profile', async (req, res) => {
 
     const fileName = `${user.user_id}_${Date.now()}`;
     const filePath = path.join(uploadsDir, fileName);
-    
+
     fs.writeFileSync(filePath, buffer);
 
     if (user.profile_picture) {
@@ -670,7 +670,7 @@ webApp.get('/api/online-users', async (req, res) => {
 
 webApp.post('/api/send-message', async (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = await getSession(decryptedToken);
@@ -701,19 +701,21 @@ webApp.post('/api/send-message', async (req, res) => {
 
 webApp.get('/api/messages', async (req, res) => {
   const messages = await getChatMessages(100);
-  res.json({ success: true, messages: messages.map(m => ({
-    id: m.id,
-    username: m.username,
-    userId: m.user_id,
-    message: m.message,
-    picture: m.picture,
-    timestamp: parseInt(m.created_at)
-  })) });
+  res.json({
+    success: true, messages: messages.map(m => ({
+      id: m.id,
+      username: m.username,
+      userId: m.user_id,
+      message: m.message,
+      picture: m.picture,
+      timestamp: parseInt(m.created_at)
+    }))
+  });
 });
 
 webApp.post('/api/typing', async (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = await getSession(decryptedToken);
@@ -723,7 +725,7 @@ webApp.post('/api/typing', async (req, res) => {
     }
 
     const { isTyping } = req.body;
-    
+
     if (isTyping) {
       typingUsers.add(session.user_id);
     } else {
@@ -738,7 +740,7 @@ webApp.post('/api/typing', async (req, res) => {
 
 webApp.get('/api/user', async (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = await getSession(decryptedToken);
@@ -748,9 +750,9 @@ webApp.get('/api/user', async (req, res) => {
     }
 
     const user = await getUser(session.user_id);
-    
-    res.json({ 
-      success: true, 
+
+    res.json({
+      success: true,
       user: {
         userId: session.user_id,
         username: session.username,
@@ -765,7 +767,7 @@ webApp.get('/api/user', async (req, res) => {
 
 webApp.post('/api/logout', async (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     await deleteSession(decryptedToken);
@@ -778,7 +780,7 @@ webApp.post('/api/logout', async (req, res) => {
 
 webApp.get('/api/command-history', async (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = await getSession(decryptedToken);
@@ -1183,32 +1185,72 @@ commands.getchildren = function(options)
     if not instance then return false, "Instance not found" end
     local children = ""
     for _, child in ipairs(instance:GetChildren()) do
-        children = children .. child.Name .. " (" .. child.ClassName .. ")\\n"
+        children = children .. child.Name .. " (" .. child.ClassName .. ")"
     end
     return true, children
 end
 
 task.spawn(function()
-    print("[DISCORD BOT] Plugin started! Bridge: " .. BRIDGE_URL)
+    print("[DISCORD BOT] 🚀 Plugin started!")
+    print("[DISCORD BOT] 🌉 Bridge URL: " .. BRIDGE_URL)
+    print("[DISCORD BOT] ⏰ Poll interval: " .. POLL_INTERVAL .. "s")
+    
+    local connectionAttempts = 0
+    
     while running do
         local success, response = pcall(function()
-            return HttpService:PostAsync(BRIDGE_URL .. "/poll", "{}", Enum.HttpContentType.ApplicationJson)
+            return HttpService:PostAsync(
+                BRIDGE_URL .. "/poll",
+                "{}",
+                Enum.HttpContentType.ApplicationJson
+            )
         end)
+
         if success then
-            local data = HttpService:JSONDecode(response)
-            if data.command then
-                print("[DISCORD BOT] Command: " .. data.command)
+            connectionAttempts = 0
+            
+            local parseSuccess, data = pcall(function()
+                return HttpService:JSONDecode(response)
+            end)
+            
+            if parseSuccess and data.command then
+                print("[DISCORD BOT] 📥 Command received: " .. data.command)
+                
                 local cmdSuccess, result
                 local handler = commands[data.command]
-                if handler then cmdSuccess, result = handler(data.options)
-                else cmdSuccess, result = false, "Unknown command" end
+                
+                if handler then
+                    cmdSuccess, result = handler(data.options)
+                else
+                    cmdSuccess = false
+                    result = "Unknown command: " .. data.command
+                end
+                
                 pcall(function()
-                    HttpService:PostAsync(BRIDGE_URL .. "/result",
-                        HttpService:JSONEncode({id = data.id, success = cmdSuccess, result = result}),
-                        Enum.HttpContentType.ApplicationJson, false)
+                    HttpService:PostAsync(
+                        BRIDGE_URL .. "/result",
+                        HttpService:JSONEncode({
+                            id = data.id,
+                            success = cmdSuccess,
+                            result = result
+                        }),
+                        Enum.HttpContentType.ApplicationJson,
+                        false
+                    )
                 end)
+                
+                print("[DISCORD BOT] ✅ Result sent for command " .. data.id)
+            end
+        else
+            connectionAttempts = connectionAttempts + 1
+            warn("[DISCORD BOT] ❌ Connection error (attempt " .. connectionAttempts .. "): " .. tostring(response))
+            
+            if connectionAttempts == 1 then
+                warn("[DISCORD BOT] 💡 Make sure HTTP is enabled in Game Settings!")
+                warn("[DISCORD BOT] 💡 Home → Game Settings → Security → ✅ Allow HTTP Requests")
             end
         end
+
         task.wait(POLL_INTERVAL)
     end
 end)
@@ -1260,38 +1302,47 @@ print("[DISCORD BOT] Ready!")\`;
     });
   }
 
-  async function testBridge() {
-    const errorEl = document.getElementById('bridgeError');
-    const successEl = document.getElementById('bridgeSuccess');
-    successEl.classList.remove('show');
-    errorEl.classList.remove('show');
+ async function testBridge() {
+  const errorEl = document.getElementById('bridgeError');
+  const successEl = document.getElementById('bridgeSuccess');
+  successEl.classList.remove('show');
+  errorEl.classList.remove('show');
 
-    try {
-      const res = await fetch('/api/get-bridge', {
-        headers: { 'Authorization': 'Bearer ' + currentToken }
-      });
-      const data = await res.json();
-      
-      if (data.success) {
-        const healthRes = await fetch(data.url + '/health');
-        if (healthRes.ok) {
-          const health = await healthRes.json();
-          if (health.studioConnected) {
-            successEl.textContent = 'Studio is connected!';
-            updateBridgeStatus(true);
-          } else {
-            errorEl.textContent = 'Bridge online but Studio not connected';
-            updateBridgeStatus(false);
-          }
+  try {
+    const res = await fetch('/api/get-bridge', {
+      headers: { 'Authorization': 'Bearer ' + currentToken }
+    });
+    const data = await res.json();
+    
+    if (data.success) {
+      const healthRes = await fetch(data.url + '/health');
+      if (healthRes.ok) {
+        const health = await healthRes.json();
+        if (health.studioConnected) {
+          successEl.textContent = '✅ Studio is connected and ready!';
           successEl.classList.add('show');
+          updateBridgeStatus(true);
+        } else {
+          errorEl.textContent = '⚠️ Bridge is online but Studio plugin not polling yet. Make sure plugin is running in Studio.';
+          errorEl.classList.add('show');
+          updateBridgeStatus(false);
         }
+      } else {
+        errorEl.textContent = '❌ Bridge endpoint not responding';
+        errorEl.classList.add('show');
+        updateBridgeStatus(false);
       }
-    } catch (err) {
-      errorEl.textContent = 'Install the plugin in Studio to connect';
+    } else {
+      errorEl.textContent = '❌ Failed to get bridge URL: ' + (data.error || 'Unknown error');
       errorEl.classList.add('show');
       updateBridgeStatus(false);
     }
+  } catch (err) {
+    errorEl.textContent = '❌ Connection error: ' + err.message + '. Make sure the plugin is installed and HTTP is enabled in Studio.';
+    errorEl.classList.add('show');
+    updateBridgeStatus(false);
   }
+}
 
   async function checkBridgeStatus() {
     try {
