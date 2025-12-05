@@ -73,7 +73,7 @@ function hash(text) {
 
 function createUserBridge(userId) {
   const port = bridgePortCounter++;
-  
+
   userBridges.set(userId, {
     port: port,
     pendingCommand: null,
@@ -82,7 +82,7 @@ function createUserBridge(userId) {
     lastPoll: null,
     history: []
   });
-  
+
   console.log(`✅ Created virtual bridge for user ${userId} on port ${port}`);
   return port;
 }
@@ -109,63 +109,63 @@ const commands = [
     .setName('log')
     .setDescription('Send log to Studio output')
     .addStringOption(opt => opt.setName('message').setDescription('Log message').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('outputscript')
     .setDescription('Create ModuleScript in Studio')
     .addStringOption(opt => opt.setName('name').setDescription('Script name').setRequired(true))
     .addStringOption(opt => opt.setName('code').setDescription('Script code').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('viewscript')
     .setDescription('View script source code')
     .addStringOption(opt => opt.setName('path').setDescription('Script path').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('viewdatamodel')
     .setDescription('View game hierarchy'),
-  
+
   new SlashCommandBuilder()
     .setName('execute')
     .setDescription('Execute Luau code')
     .addStringOption(opt => opt.setName('code').setDescription('Luau code').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('getchildren')
     .setDescription('Get children of instance')
     .addStringOption(opt => opt.setName('path').setDescription('Instance path').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('modifyscript')
     .setDescription('Modify a line in script')
     .addStringOption(opt => opt.setName('path').setDescription('Script path').setRequired(true))
     .addIntegerOption(opt => opt.setName('line').setDescription('Line number').setRequired(true))
     .addStringOption(opt => opt.setName('newcode').setDescription('New code').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('addline')
     .setDescription('Add a line to script')
     .addStringOption(opt => opt.setName('path').setDescription('Script path').setRequired(true))
     .addIntegerOption(opt => opt.setName('line').setDescription('Line number').setRequired(true))
     .addStringOption(opt => opt.setName('code').setDescription('Code to add').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('deleteline')
     .setDescription('Delete a line from script')
     .addStringOption(opt => opt.setName('path').setDescription('Script path').setRequired(true))
     .addIntegerOption(opt => opt.setName('line').setDescription('Line number').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('adduser')
     .setDescription('Add user to bot access')
     .addUserOption(opt => opt.setName('user').setDescription('User to add').setRequired(true))
     .addStringOption(opt => opt.setName('password').setDescription('Temporary password').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('removeuser')
     .setDescription('Remove user from bot')
     .addUserOption(opt => opt.setName('user').setDescription('User to remove').setRequired(true)),
-  
+
   new SlashCommandBuilder()
     .setName('listusers')
     .setDescription('List all bot users')
@@ -176,11 +176,11 @@ const rest = new REST({ version: '10' }).setToken(DISCORD_TOKEN);
 (async () => {
   try {
     console.log('🔄 Registering slash commands...');
-    
- 
+
+
       await rest.put(Routes.applicationCommands(CLIENT_ID), { body: commands });
       console.log('✅ Global commands registered! (May take up to 1 hour to appear)');
-    
+
   } catch (error) {
     console.error('❌ Command registration failed:', error);
   }
@@ -204,11 +204,11 @@ client.on('interactionCreate', async interaction => {
     }
     const targetUser = interaction.options.getUser('user');
     const tempPassword = interaction.options.getString('password');
-    
+
     if (users.has(targetUser.id)) {
       return interaction.reply({ content: `${targetUser.tag} already has access!`, ephemeral: true });
     }
-    
+
     users.set(targetUser.id, {
       userId: targetUser.id,
       username: targetUser.username,
@@ -217,9 +217,9 @@ client.on('interactionCreate', async interaction => {
       profilePicture: null,
       createdAt: Date.now()
     });
-    
+
     getUserBridge(targetUser.id);
-    
+
     return interaction.reply({ 
       content: `✅ Added ${targetUser.tag}!\n\n**They should:**\n1. Go to http://localhost:${WEB_PORT}\n2. Click "User Login"\n3. Username: ${targetUser.username}\n4. Password: ${tempPassword}\n\n⚠️ Tell them to change password after first login!`, 
       ephemeral: true 
@@ -277,19 +277,19 @@ client.on('interactionCreate', async interaction => {
     interaction.options.data.forEach(opt => {
       payload.options[opt.name] = opt.value;
     });
-    
+
     const bridge = getUserBridge(userId);
     const commandId = ++bridge.commandIdCounter;
-    
+
     bridge.pendingCommand = {
       id: commandId,
       command: payload.command,
       options: payload.options,
       timestamp: Date.now()
     };
-    
+
     console.log(`[USER ${userId}] Command ${commandId}: ${cmdName}`);
-    
+
     const timeout = setTimeout(() => {
       if (!bridge.commandResults.has(commandId)) {
         bridge.commandResults.set(commandId, {
@@ -298,15 +298,15 @@ client.on('interactionCreate', async interaction => {
         });
       }
     }, 10000);
-    
+
     const checkResult = setInterval(() => {
       if (bridge.commandResults.has(commandId)) {
         clearInterval(checkResult);
         clearTimeout(timeout);
-        
+
         const result = bridge.commandResults.get(commandId);
         bridge.commandResults.delete(commandId);
-        
+
         if (result.success) {
           let description = `\`\`\`\n${result.result || 'Success'}\n\`\`\``;
           interaction.editReply({
@@ -327,7 +327,7 @@ client.on('interactionCreate', async interaction => {
         }
       }
     }, 100);
-    
+
   } catch (error) {
     await interaction.editReply({
       embeds: [{
@@ -343,9 +343,9 @@ client.on('interactionCreate', async interaction => {
 webApp.post('/bridge/:userId/poll', (req, res) => {
   const userId = req.params.userId;
   const bridge = getUserBridge(userId);
-  
+
   bridge.lastPoll = Date.now();
-  
+
   if (bridge.pendingCommand) {
     const cmd = bridge.pendingCommand;
     bridge.pendingCommand = null;
@@ -360,9 +360,9 @@ webApp.post('/bridge/:userId/result', (req, res) => {
   const userId = req.params.userId;
   const { id, success, result, error } = req.body;
   const bridge = getUserBridge(userId);
-  
+
   console.log(`[BRIDGE ${userId}] Result ${id}: ${success ? 'Success' : 'Failed'}`);
-  
+
   bridge.commandResults.set(id, { success, result: result || error, error });
   res.json({ received: true });
 });
@@ -371,7 +371,7 @@ webApp.get('/bridge/:userId/health', (req, res) => {
   const userId = req.params.userId;
   const bridge = getUserBridge(userId);
   const isConnected = bridge.lastPoll && (Date.now() - bridge.lastPoll < 5000);
-  
+
   res.json({
     status: 'running',
     studioConnected: isConnected,
@@ -383,7 +383,7 @@ webApp.get('/bridge/:userId/health', (req, res) => {
 
 webApp.get('/api/get-bridge', (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = sessions.get(decryptedToken);
@@ -394,7 +394,7 @@ webApp.get('/api/get-bridge', (req, res) => {
 
     const bridge = getUserBridge(session.userId);
     const bridgeUrl = `http://localhost:${WEB_PORT}/bridge/${session.userId}`;
-    
+
     res.json({ 
       success: true, 
       url: bridgeUrl,
@@ -407,7 +407,7 @@ webApp.get('/api/get-bridge', (req, res) => {
 
 webApp.post('/api/login', (req, res) => {
   const { username, password } = req.body;
-  
+
   if (!username || !password) {
     return res.json({ success: false, error: 'Username and password required' });
   }
@@ -427,7 +427,7 @@ webApp.post('/api/login', (req, res) => {
 
   const sessionToken = crypto.randomBytes(32).toString('hex');
   const encryptedToken = encrypt(sessionToken);
-  
+
   sessions.set(sessionToken, {
     userId: foundUser.userId,
     username: foundUser.username,
@@ -448,7 +448,7 @@ webApp.post('/api/login', (req, res) => {
 
 webApp.post('/api/change-password', (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = sessions.get(decryptedToken);
@@ -483,7 +483,7 @@ webApp.post('/api/change-password', (req, res) => {
 
 webApp.post('/api/upload-profile', (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = sessions.get(decryptedToken);
@@ -509,7 +509,7 @@ webApp.post('/api/upload-profile', (req, res) => {
 
     const fileName = `${user.userId}_${Date.now()}`;
     const filePath = path.join(uploadsDir, fileName);
-    
+
     fs.writeFileSync(filePath, buffer);
 
     if (user.profilePicture) {
@@ -541,7 +541,7 @@ webApp.get('/api/online-users', (req, res) => {
 
 webApp.post('/api/send-message', (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = sessions.get(decryptedToken);
@@ -581,7 +581,7 @@ webApp.get('/api/messages', (req, res) => {
 
 webApp.post('/api/typing', (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = sessions.get(decryptedToken);
@@ -591,7 +591,7 @@ webApp.post('/api/typing', (req, res) => {
     }
 
     const { isTyping } = req.body;
-    
+
     if (isTyping) {
       typingUsers.add(session.userId);
     } else {
@@ -606,7 +606,7 @@ webApp.post('/api/typing', (req, res) => {
 
 webApp.get('/api/user', (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     const session = sessions.get(decryptedToken);
@@ -616,7 +616,7 @@ webApp.get('/api/user', (req, res) => {
     }
 
     const user = Array.from(users.values()).find(u => u.userId === session.userId);
-    
+
     res.json({ 
       success: true, 
       user: {
@@ -631,7 +631,7 @@ webApp.get('/api/user', (req, res) => {
 
 webApp.post('/api/logout', (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  
+
   try {
     const decryptedToken = decrypt(token);
     sessions.delete(decryptedToken);
@@ -867,7 +867,7 @@ const htmlDashboard = `<!DOCTYPE html>
       <p style="font-size: 13px; color: #666; margin-bottom: 15px;">
         Your personal bridge is automatically configured! Just install the plugin in Roblox Studio.
       </p>
-      
+
       <div class="status-indicator">
         <span class="status-dot-large status-disconnected" id="bridgeStatusDot"></span>
         <div>
@@ -882,19 +882,19 @@ const htmlDashboard = `<!DOCTYPE html>
 
       <div class="bridge-info">
         <strong>📝 Quick Setup (3 Steps):</strong><br><br>
-        
+
         <strong>Step 1:</strong> Copy your plugin code below<br>
         <strong>Step 2:</strong> Open Roblox Studio → Plugins → Insert new Script<br>
         <strong>Step 3:</strong> Paste code → Enable HTTP in Game Settings<br><br>
-        
+
         <button onclick="copyPluginCode()" style="width: auto; padding: 8px 15px; font-size: 13px;">
           📋 Copy Plugin Code
         </button>
-        
+
         <div class="code-box" id="pluginCodeBox" style="margin-top: 10px;">
           Loading your plugin code...
         </div>
-        
+
         <div style="margin-top: 15px; padding: 10px; background: #fff3cd; border-radius: 6px; border-left: 4px solid #ffc107;">
           <strong>⚠️ Important:</strong> Enable HTTP requests in Studio:<br>
           Home → Game Settings → Security → ✅ Allow HTTP Requests
@@ -1047,13 +1047,13 @@ const htmlDashboard = `<!DOCTYPE html>
         headers: { 'Authorization': 'Bearer ' + currentToken }
       });
       const data = await res.json();
-      
+
       if (data.success) {
         pluginCode = \`local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 
 pcall(function()
-	plugin:Activate(true)
+  plugin:Activate(true)
 end)
 
 local BRIDGE_URL = "\${data.pluginUrl}"
@@ -1063,172 +1063,172 @@ local running = true
 
 -- Helper function to get instance from path
 local function getInstanceFromPath(path)
-	local parts = string.split(path, ".")
-	local current = game
-	for _, part in ipairs(parts) do
-		if part ~= "game" then
-			current = current:FindFirstChild(part)
-			if not current then return nil end
-		end
-	end
-	return current
+  local parts = string.split(path, ".")
+  local current = game
+  for _, part in ipairs(parts) do
+    if part ~= "game" then
+      current = current:FindFirstChild(part)
+      if not current then return nil end
+    end
+  end
+  return current
 end
 
 -- Command handlers
 local commands = {}
 
 commands.log = function(options)
-	print("[DISCORD BOT] " .. options.message)
-	return true, "Logged: " .. options.message
+  print("[DISCORD BOT] " .. options.message)
+  return true, "Logged: " .. options.message
 end
 
 commands.outputscript = function(options)
-	local script = Instance.new("ModuleScript")
-	script.Name = options.name
-	script.Source = options.code
-	script.Parent = game.ServerStorage
-	return true, "Created ModuleScript: " .. options.name
+  local script = Instance.new("ModuleScript")
+  script.Name = options.name
+  script.Source = options.code
+  script.Parent = game.ServerStorage
+  return true, "Created ModuleScript: " .. options.name
 end
 
 commands.viewscript = function(options)
-	local instance = getInstanceFromPath(options.path)
-	if not instance or not instance:IsA("LuaSourceContainer") then
-		return false, "Script not found or not a script"
-	end
-	return true, instance.Source
+  local instance = getInstanceFromPath(options.path)
+  if not instance or not instance:IsA("LuaSourceContainer") then
+    return false, "Script not found or not a script"
+  end
+  return true, instance.Source
 end
 
 commands.viewdatamodel = function(options)
-	local function buildTree(parent, indent)
-		local result = ""
-		for _, child in ipairs(parent:GetChildren()) do
-			result = result .. string.rep("  ", indent) .. child.Name .. " (" .. child.ClassName .. ")\\\\n"
-		end
-		return result
-	end
-	return true, buildTree(game, 0)
+  local function buildTree(parent, indent)
+    local result = ""
+    for _, child in ipairs(parent:GetChildren()) do
+      result = result .. string.rep("  ", indent) .. child.Name .. " (" .. child.ClassName .. ")\\\\n"
+    end
+    return result
+  end
+  return true, buildTree(game, 0)
 end
 
 commands.execute = function(options)
-	local func, err = loadstring(options.code)
-	if not func then
-		return false, "Syntax error: " .. tostring(err)
-	end
-	local success, result = pcall(func)
-	if success then
-		return true, tostring(result or "Executed successfully")
-	else
-		return false, "Runtime error: " .. tostring(result)
-	end
+  local func, err = loadstring(options.code)
+  if not func then
+    return false, "Syntax error: " .. tostring(err)
+  end
+  local success, result = pcall(func)
+  if success then
+    return true, tostring(result or "Executed successfully")
+  else
+    return false, "Runtime error: " .. tostring(result)
+  end
 end
 
 commands.getchildren = function(options)
-	local instance = getInstanceFromPath(options.path)
-	if not instance then
-		return false, "Instance not found"
-	end
-	local children = ""
-	for _, child in ipairs(instance:GetChildren()) do
-		children = children .. child.Name .. " (" .. child.ClassName .. ")\\\\n"
-	end
-	return true, children
+  local instance = getInstanceFromPath(options.path)
+  if not instance then
+    return false, "Instance not found"
+  end
+  local children = ""
+  for _, child in ipairs(instance:GetChildren()) do
+    children = children .. child.Name .. " (" .. child.ClassName .. ")\\\\n"
+  end
+  return true, children
 end
 
 commands.modifyscript = function(options)
-	local instance = getInstanceFromPath(options.path)
-	if not instance or not instance:IsA("LuaSourceContainer") then
-		return false, "Script not found"
-	end
-	local lines = string.split(instance.Source, "\\\\n")
-	if options.line < 1 or options.line > #lines then
-		return false, "Line number out of range"
-	end
-	lines[options.line] = options.newcode
-	instance.Source = table.concat(lines, "\\\\n")
-	return true, "Modified line " .. options.line
+  local instance = getInstanceFromPath(options.path)
+  if not instance or not instance:IsA("LuaSourceContainer") then
+    return false, "Script not found"
+  end
+  local lines = string.split(instance.Source, "\\\\n")
+  if options.line < 1 or options.line > #lines then
+    return false, "Line number out of range"
+  end
+  lines[options.line] = options.newcode
+  instance.Source = table.concat(lines, "\\\\n")
+  return true, "Modified line " .. options.line
 end
 
 commands.addline = function(options)
-	local instance = getInstanceFromPath(options.path)
-	if not instance or not instance:IsA("LuaSourceContainer") then
-		return false, "Script not found"
-	end
-	local lines = string.split(instance.Source, "\\\\n")
-	table.insert(lines, options.line, options.code)
-	instance.Source = table.concat(lines, "\\\\n")
-	return true, "Added line at " .. options.line
+  local instance = getInstanceFromPath(options.path)
+  if not instance or not instance:IsA("LuaSourceContainer") then
+    return false, "Script not found"
+  end
+  local lines = string.split(instance.Source, "\\\\n")
+  table.insert(lines, options.line, options.code)
+  instance.Source = table.concat(lines, "\\\\n")
+  return true, "Added line at " .. options.line
 end
 
 commands.deleteline = function(options)
-	local instance = getInstanceFromPath(options.path)
-	if not instance or not instance:IsA("LuaSourceContainer") then
-		return false, "Script not found"
-	end
-	local lines = string.split(instance.Source, "\\\\n")
-	if options.line < 1 or options.line > #lines then
-		return false, "Line number out of range"
-	end
-	table.remove(lines, options.line)
-	instance.Source = table.concat(lines, "\\\\n")
-	return true, "Deleted line " .. options.line
+  local instance = getInstanceFromPath(options.path)
+  if not instance or not instance:IsA("LuaSourceContainer") then
+    return false, "Script not found"
+  end
+  local lines = string.split(instance.Source, "\\\\n")
+  if options.line < 1 or options.line > #lines then
+    return false, "Line number out of range"
+  end
+  table.remove(lines, options.line)
+  instance.Source = table.concat(lines, "\\\\n")
+  return true, "Deleted line " .. options.line
 end
 
 task.spawn(function()
-	print("[DISCORD BOT] 🚀 Plugin started!")
-	print("[DISCORD BOT] 🌉 Bridge URL: " .. BRIDGE_URL)
-	
-	while running do
-		local success, response = pcall(function()
-			return HttpService:PostAsync(
-				BRIDGE_URL .. "/poll",
-				"{}",
-				Enum.HttpContentType.ApplicationJson
-			)
-		end)
+  print("[DISCORD BOT] 🚀 Plugin started!")
+  print("[DISCORD BOT] 🌉 Bridge URL: " .. BRIDGE_URL)
 
-		if success then
-			local data = HttpService:JSONDecode(response)
-			if data.command then
-				print("[DISCORD BOT] 📥 Command received: " .. data.command)
-				
-				local cmdSuccess, result
-				local handler = commands[data.command]
-				
-				if handler then
-					cmdSuccess, result = handler(data.options)
-				else
-					cmdSuccess = false
-					result = "Unknown command: " .. data.command
-				end
-				
-				pcall(function()
-					HttpService:PostAsync(
-						BRIDGE_URL .. "/result",
-						HttpService:JSONEncode({
-							id = data.id,
-							success = cmdSuccess,
-							result = result
-						}),
-						Enum.HttpContentType.ApplicationJson,
+  while running do
+    local success, response = pcall(function()
+      return HttpService:PostAsync(
+        BRIDGE_URL .. "/poll",
+        "{}",
+        Enum.HttpContentType.ApplicationJson
+      )
+    end)
+
+    if success then
+      local data = HttpService:JSONDecode(response)
+      if data.command then
+        print("[DISCORD BOT] 📥 Command received: " .. data.command)
+
+        local cmdSuccess, result
+        local handler = commands[data.command]
+
+        if handler then
+          cmdSuccess, result = handler(data.options)
+        else
+          cmdSuccess = false
+          result = "Unknown command: " .. data.command
+        end
+
+        pcall(function()
+          HttpService:PostAsync(
+            BRIDGE_URL .. "/result",
+            HttpService:JSONEncode({
+              id = data.id,
+              success = cmdSuccess,
+              result = result
+            }),
+            Enum.HttpContentType.ApplicationJson,
             false
-					)
-				end)
-			end
-		else
-			warn("[DISCORD BOT] Connection error: " .. tostring(response))
-		end
+          )
+        end)
+      end
+    else
+      warn("[DISCORD BOT] Connection error: " .. tostring(response))
+    end
 
-		task.wait(POLL_INTERVAL)
-	end
+    task.wait(POLL_INTERVAL)
+  end
 end)
 
 plugin.Unloading:Connect(function()
-	running = false
-	print("[DISCORD BOT] 🛑 Plugin stopped")
+  running = false
+  print("[DISCORD BOT] 🛑 Plugin stopped")
 end)
 
 print("[DISCORD BOT] ✅ Ready!")\`;
-        
+
         document.getElementById('pluginCodeBox').textContent = pluginCode;
       }
     } catch (err) {
@@ -1256,7 +1256,7 @@ print("[DISCORD BOT] ✅ Ready!")\`;
         headers: { 'Authorization': 'Bearer ' + currentToken }
       });
       const data = await res.json();
-      
+
       if (data.success) {
         const healthRes = await fetch(data.url + '/health');
         if (healthRes.ok) {
@@ -1284,7 +1284,7 @@ print("[DISCORD BOT] ✅ Ready!")\`;
         headers: { 'Authorization': 'Bearer ' + currentToken }
       });
       const data = await res.json();
-      
+
       if (data.success) {
         const healthRes = await fetch(data.url + '/health');
         if (healthRes.ok) {

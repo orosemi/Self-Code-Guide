@@ -14,15 +14,15 @@ let commandHistory = [];
 // Endpoint for Discord bot to send commands
 app.post('/command', async (req, res) => {
   const commandId = ++commandIdCounter;
-  
+
   pendingCommand = {
     id: commandId,
     command: req.body,
     timestamp: Date.now()
   };
-  
+
   console.log(`[COMMAND ${commandId}] Received from Discord:`, req.body.command);
-  
+
   // Set timeout for Studio response
   const timeout = setTimeout(() => {
     if (!commandResults.has(commandId)) {
@@ -33,16 +33,16 @@ app.post('/command', async (req, res) => {
       console.log(`[COMMAND ${commandId}] ⏱️ Timeout - Studio didn't respond`);
     }
   }, 8000);
-  
+
   // Poll for result from Studio
   const checkResult = setInterval(() => {
     if (commandResults.has(commandId)) {
       clearInterval(checkResult);
       clearTimeout(timeout);
-      
+
       const result = commandResults.get(commandId);
       commandResults.delete(commandId);
-      
+
       // Store in history
       commandHistory.push({
         id: commandId,
@@ -50,12 +50,12 @@ app.post('/command', async (req, res) => {
         result: result,
         timestamp: Date.now()
       });
-      
+
       // Keep only last 50 commands
       if (commandHistory.length > 50) {
         commandHistory.shift();
       }
-      
+
       console.log(`[COMMAND ${commandId}] ✅ Completed:`, result.success ? 'Success' : 'Failed');
       res.json(result);
     }
@@ -65,7 +65,7 @@ app.post('/command', async (req, res) => {
 // Endpoint for Studio to poll for commands
 app.get('/poll', (req, res) => {
   lastStudioPoll = Date.now();
-  
+
   if (pendingCommand) {
     const cmd = pendingCommand;
     pendingCommand = null;
@@ -79,22 +79,22 @@ app.get('/poll', (req, res) => {
 // Endpoint for Studio to send results back
 app.post('/result', (req, res) => {
   const { id, success, result, image } = req.body;
-  
+
   console.log(`[RESULT ${id}] 📥 Received from Studio:`, success ? 'Success' : 'Failed');
-  
+
   commandResults.set(id, { 
     success, 
     result: result || 'No output',
     image 
   });
-  
+
   res.json({ received: true });
 });
 
 // Health check endpoint for dashboard
 app.get('/health', (req, res) => {
   const isStudioConnected = lastStudioPoll && (Date.now() - lastStudioPoll < 5000);
-  
+
   res.json({ 
     status: 'running',
     studioConnected: isStudioConnected,
