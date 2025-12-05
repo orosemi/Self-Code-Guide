@@ -37,3 +37,14 @@ author = "agent"
 task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
+
+[agent]
+integrations = ["javascript_mem_db:1.0.0"]
+
+[userenv]
+
+[userenv.shared]
+CLIENT_ID = "1446297046876422275"
+OWNER_ID = "494190051291430913"
+WEB_PORT = "5000"
+BRIDGE_BASE_PORT = "3000"
